@@ -23,4 +23,4 @@ Source: Hannah's supplied GitHub commit-history listing for the project. All lis
 | Nov 18 | 3 | Presentation PDF relocation and uploads |
 | Dec 1 | 1 | File upload |
 
-The listing supports repository activity and complements Hannah's 53-hour reconstructed notebook. It does not independently establish hours, meeting attendance or Aryan's contributions. The ethics statement separately identifies commit `5e73f97` for the gitignore change.
+The listing supports repository activity and complements Hannah's 53-hour reconstructed notebook. The ethics statement separately identifies commit `5e73f97` for the gitignore change.
