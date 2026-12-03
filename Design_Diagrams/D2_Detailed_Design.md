@@ -18,7 +18,7 @@
 ### C1 — Web Interface (owner: Hannah)
 **Persistent data:** No persistent data of its own. Reads view models from C2–C5; browser keeps only Flask's signed session cookie and transient form input. Templates: `home.html`, `poll.html`, `results.html`, `login.html`, `register.html`, `profile.html`, `history.html`, `archive.html`, `admin_poll.html`, `error.html`; one shared base template and CSS file.
 
-**Behavior:** (1) Route request to correct page; (2) obtain permitted poll/account data from a server-side module; (3) render labeled radio choices, forms and plain-text counts/percentages; (4) show field-specific errors without clearing safe input; (5) preserve visible keyboard focus and error announcements; (6) never render hidden pre-vote results. Use ordinary HTML forms; JavaScript is optional enhancement, not required for voting.
+**Behavior:** (1) Route request to correct page; (2) obtain permitted poll/account data from a server-side module; (3) render labeled radio choices, forms and plain-text counts/percentages; (4) show field-specific errors without clearing safe input; (5) preserve visible keyboard focus and error announcements; (6) never render hidden pre-vote results. Use ordinary HTML forms; JavaScript is optional enhancement, not required for voting. Basic keyboard navigation, labeled controls, visible focus, and readable text results and errors are required in the Must release; the timed volunteer usability target is Should.
 
 **Interface (UI0, I1–I4):** `GET /`, `/polls/<id>`, `/archive`, `/login`, `/register`, `/profile`, `/history`, `/admin/polls/new`; HTML 200 or 404/403/503. Form POSTs call the C2–C4 service functions. The D1 JSON `/api/v1` endpoints remain available; no second independent business-logic implementation. C1 maps typed errors to a readable message and appropriate HTTP status. No raw database rows, password hashes, or session identifiers appear in HTML.
 
@@ -27,7 +27,7 @@
 
 **Behavior:** Registration validates username/email/password, normalizes email, checks uniqueness, hashes password with Werkzeug's maintained password-hashing utility, and inserts an ordinary `user`. Login verifies hash and active status, retains any existing guest identifier across session renewal, and sets the authenticated account ID. Logout removes account identity but may retain the guest identifier. `require_login` and `require_admin` check permissions server-side on every protected action. Profile update accepts only the three optional demographic enums, including blank/decline. Sessions expire after a configured interval. POST requests use Flask-WTF CSRF validation, including JSON POSTs via a token header.
 
-**Session rules:** Logout removes the authenticated account ID and role, while retaining only the existing anonymous guest identifier if present; it does not erase prior votes. On every protected request, `current_identity` verifies that the account still exists and has `active` status, so a disabled account loses access even if its signed cookie has not expired. An expired, invalid, or tampered cookie grants no account privileges; the visitor may start a fresh guest session, but this cannot restore a prior browser identity. Rotating `SECRET_KEY` invalidates previously signed sessions and requires login again. A missing guest identifier is replaced with a new random one; duplicate protection cannot connect it to the lost identifier. All these checks occur server-side.
+**Session rules:** Logout removes the authenticated account ID and role, while retaining only the existing anonymous guest identifier if present; it does not erase prior votes. On every protected request, `current_identity` verifies that the account still exists and has `active` status, so a disabled account loses access even if its signed cookie has not expired. An expired, invalid, or tampered cookie grants no account privileges; the visitor may start a fresh guest session, but this cannot restore a prior browser identity. Rotating `SECRET_KEY` invalidates previously signed sessions and requires login again. A missing guest identifier is replaced with a new random one on the poll-page GET; a vote POST without an established guest or account session is rejected without writing; duplicate protection cannot connect it to the lost identifier. All these checks occur server-side.
 
 **Interfaces (I1/I5):** `POST /register` fields `username,email,password` -> redirect or 400/409; `POST /login` `email,password` -> redirect or 401; `POST /logout` -> redirect; `GET/POST /profile` -> profile or 401/400. Internal `current_identity()->{account_id|null,role,guest_hash}`; `require_admin()->allow|403`; `register(data)->account_id|typed_error`; `login(data)->session|401`; `update_demographics(account_id,data)->ok|typed_error`. Generic login failure does not reveal whether an email exists. Login POST does not accept an account ID or role supplied by the browser.
 
@@ -82,30 +82,30 @@
 
 | ID | Component | Category | Edge case | Decided behavior, named handler, recoverable? |
 |---|---|---|---|---|
-| E01 | C1 UI | B | No featured polls | `render_home`: degrade to empty-state text; yes |
-| E02 | C1 UI | T | Double-click vote button | `render_vote_response`: rely on C4 uniqueness, show 409; yes |
-| E03 | C1 UI | I | Form field missing | `validate_form`: 400 with field message; yes |
-| E04 | C1 UI | E | Network drops while submitting | `render_network_error`: surface uncertain status; check before retry; yes |
-| E05 | C2 Accounts | B | All demographics blank | `update_demographics`: accept NULLs; yes |
-| E06 | C2 Accounts | T | Simultaneous registrations with same email | `register`: UNIQUE constraint, one 409; yes |
-| E07 | C2 Accounts | I | Incorrect password or missing CSRF | `login`/`csrf_guard`: 401/403; yes |
-| E08 | C2 Accounts | E | Session secret missing in production | `load_config`: fail startup; no until configured |
-| E09 | C3 Polls | B | One or seven choices | `validate_poll_draft`: 400; yes |
-| E10 | C3 Polls | T | Poll closes during vote | `record_vote`: check server UTC inside transaction; 409; yes (other poll) |
-| E11 | C3 Polls | I | End before start, already-ended poll, or repeated choices | `validate_poll_draft`: 400; yes |
-| E12 | C3 Polls | E | SQLite unavailable during publish | `publish_poll`: rollback and 503; yes after recovery |
-| E13 | C4 Vote/Prediction | B | Poll with zero votes | `record_vote`: accept first eligible vote; yes |
-| E14 | C4 Vote/Prediction | T | Two requests same identity | `record_vote`: unique constraint, one success, one 409; yes |
-| E15 | C4 Vote/Prediction | I | Choice from another poll | `record_vote`: 422; yes |
-| E16 | C4 Vote/Prediction | E | SQLite busy / ambiguous commit | `record_vote`: bounded retry for confirmed lock failures; return 503 if unavailable. If commit status is unknown, check vote status before resubmission; recoverable when identity and database access remain available. |
-| E17 | C5 Results | B | Zero votes on closed poll | `calculate_results`: zero counts and 0.0%; yes |
-| E18 | C5 Results | T | Result read races with closing time | `authorize_results`: compare server UTC and vote proof on each read; yes |
-| E19 | C5 Results | I | Unsupported demographic filter | `validate_dimension`: 400; yes |
-| E20 | C5 Results | E | Aggregation query fails | `calculate_results`: 503, never invented zeros; yes |
-| E21 | C6 Storage | B | NULL account for guest vote | `save_vote`: accept only if guest hash present; yes |
-| E22 | C6 Storage | T | Concurrent SQLite writes | `db_transaction`: short busy timeout/bounded retry, then 503; yes |
-| E23 | C6 Storage | I | Invalid FK or both identities set | `db_transaction`: rollback 422/409; yes |
-| E24 | C6 Storage | E | Disk full / DB inaccessible | `db_transaction`: rollback/503 and log; yes after repair |
+| E01 | C1 Web Interface | B | No featured polls | `render_home`: degrade to empty-state text; yes |
+| E02 | C1 Web Interface | T | Double-click vote button | `render_vote_response`: rely on C4 uniqueness, show 409; yes |
+| E03 | C1 Web Interface | I | Form field missing | `validate_form`: 400 with field message; yes |
+| E04 | C1 Web Interface | E | Network drops while submitting | `render_network_error`: surface uncertain status; check before retry; yes |
+| E05 | C2 Account & Access | B | All demographics blank | `update_demographics`: accept NULLs; yes |
+| E06 | C2 Account & Access | T | Simultaneous registrations with same email | `register`: UNIQUE constraint, one 409; yes |
+| E07 | C2 Account & Access | I | Incorrect password or missing CSRF | `login`/`csrf_guard`: 401/403; yes |
+| E08 | C2 Account & Access | E | Session secret missing in production | `load_config`: fail startup; no until configured |
+| E09 | C3 Poll Management | B | One or seven choices | `validate_poll_draft`: 400; yes |
+| E10 | C3 Poll Management | T | Poll closes during vote | `record_vote`: check current server UTC after acquiring the write transaction; 409; yes (other poll) |
+| E11 | C3 Poll Management | I | End before start, already-ended poll, or repeated choices | `validate_poll_draft`: 400; yes |
+| E12 | C3 Poll Management | E | SQLite unavailable during publish | `publish_poll`: rollback and 503; yes after recovery |
+| E13 | C4 Vote & Prediction | B | Poll with zero votes | `record_vote`: accept first eligible vote; yes |
+| E14 | C4 Vote & Prediction | T | Two requests same identity | `record_vote`: unique constraint, one success, one 409; yes |
+| E15 | C4 Vote & Prediction | I | Choice from another poll | `record_vote`: 422; yes |
+| E16 | C4 Vote & Prediction | E | SQLite busy / ambiguous commit | `record_vote`: bounded retry for confirmed lock failures; return 503 if unavailable. If commit status is unknown, check vote status before resubmission; recoverable when identity and database access remain available. |
+| E17 | C5 Results & Statistics | B | Zero votes on closed poll | `calculate_results`: zero counts and 0.0%; yes |
+| E18 | C5 Results & Statistics | T | Result read races with closing time | `authorize_results`: compare server UTC and vote proof on each read; yes |
+| E19 | C5 Results & Statistics | I | Unsupported demographic filter | `validate_dimension`: 400; yes |
+| E20 | C5 Results & Statistics | E | Aggregation query fails | `calculate_results`: 503, never invented zeros; yes |
+| E21 | C6 Data Store | B | NULL account for guest vote | `save_vote`: accept only if guest hash present; yes |
+| E22 | C6 Data Store | T | Concurrent SQLite writes | `db_transaction`: short busy timeout/bounded retry, then 503; yes |
+| E23 | C6 Data Store | I | Invalid FK or both identities set | `db_transaction`: rollback 422/409; yes |
+| E24 | C6 Data Store | E | Disk full / DB inaccessible | `db_transaction`: rollback/503 and log; yes after repair |
 | E25 | Config | B | Session lifetime set to zero | `load_config`: reject startup configuration; yes |
 | E26 | Config | T | Secret rotated during session | `current_identity`: old session invalid, re-login; yes |
 | E27 | Config | I | Malformed database path | `load_config`: fail startup; yes |
@@ -118,18 +118,18 @@
 | E34 | Notifications | T | Page refresh after confirmation | `show_status`: one-time flash, vote stays committed; yes |
 | E35 | Notifications | I | Unknown message category | `show_status`: use generic error category; yes |
 | E36 | Notifications | E | Browser blocks JavaScript | `show_status`: server-rendered HTML remains usable; yes |
-| E37 | Authentication | B | Guest with no session cookie | `ensure_guest_id`: issue random identifier before voting; yes |
+| E37 | Authentication | B | Guest with no session cookie | `ensure_guest_id`: issue random identifier on poll-page GET before submission; reject a missing-session POST without writing; yes |
 | E38 | Authentication | T | Guest votes then logs in | `login` + `record_vote`: preserve guest ID, reject second vote; yes |
 | E39 | Authentication | I | Forged/expired cookie | `current_identity`: reject/renew session; yes |
 | E40 | Authentication | E | CSRF token absent after expired page | `csrf_guard`: 403 and refresh form; yes |
-| E41 | C4 Vote recovery | T | Response lost after vote may have committed | `get_vote_status`: return recorded/not_recorded/unknown; never blind-retry; yes if identity and storage remain available |
-| E42 | C5 Results | B | Demographic group has four vs five votes | `calculate_results`: suppress entire breakdown if any nonempty group has 1–4; show only when all groups have at least five; yes |
-| E43 | C4 Prediction | I | Registered user predicts before voting | `create_prediction`: 403 VOTE_REQUIRED; yes after valid vote |
-| E44 | C4 Prediction | T | Duplicate prediction or poll already closed | `create_prediction`: 409 DUPLICATE_PREDICTION or POLL_NOT_OPEN; yes only for a different open poll |
-| E45 | C5 Results/Prediction | B | Tie for winning choice or poll with no votes | `calculate_winners`: all tied maximum-count choices win; no winner for empty poll; yes |
-| E46 | C5 History | I | User requests another account's history | `get_account_history`: use account ID from authenticated session; reject unauthorized access with 403; yes after correct login |
-| E47 | C2 Authentication | T | Account disabled while session remains valid | `current_identity`: recheck active status and reject protected actions; yes after reactivation |
-| E48 | C2 Authentication | B | Logout or guest identifier lost | `logout` / `ensure_guest_id`: remove account access on logout; retain existing guest ID if available, otherwise create a new one. Recoverable for future sessions, but prior votes cannot be linked across lost guest identifiers. |
+| E41 | C4 Vote & Prediction | T | Response lost after vote may have committed | `get_vote_status`: return recorded/not_recorded/unknown; never blind-retry; yes if identity and storage remain available |
+| E42 | C5 Results & Statistics | B | Demographic group has four vs five votes | `calculate_results`: suppress entire breakdown if any nonempty group has 1–4; show only when all groups have at least five; yes |
+| E43 | C4 Vote & Prediction | I | Registered user predicts before voting | `create_prediction`: 403 VOTE_REQUIRED; yes after valid vote |
+| E44 | C4 Vote & Prediction | T | Duplicate prediction or poll already closed | `create_prediction`: 409 DUPLICATE_PREDICTION or POLL_NOT_OPEN; yes only for a different open poll |
+| E45 | C5 Results & Statistics | B | Tie for winning choice or poll with no votes | `calculate_winners`: all tied maximum-count choices win; no winner for empty poll; yes |
+| E46 | C5 Results & Statistics | I | User requests another account's history | `get_account_history`: use account ID from authenticated session; reject unauthorized access with 403; yes after correct login |
+| E47 | C2 Account & Access | T | Account disabled while session remains valid | `current_identity`: recheck active status and reject protected actions; yes after reactivation |
+| E48 | C2 Account & Access | B | Logout or guest identifier lost | `logout` / `ensure_guest_id`: remove account access on logout; retain existing guest ID if available, otherwise create a new one. Recoverable for future sessions, but prior votes cannot be linked across lost guest identifiers. |
 
 **Known versus uncertain write failures:** A definite insert or constraint failure is rolled back and mapped to its typed 409/422/503 response; only an unknown commit outcome triggers vote-status recovery. The D2-A flow distinguishes these branches.
 
