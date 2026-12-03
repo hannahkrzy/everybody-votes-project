@@ -10,7 +10,7 @@
 | 1.0 draft | 2026-11-04 | Consolidated D0/D1/D2 interfaces, selected stack, constraints, and proposed traceability/test IDs | Hannah Krzywkowski and Aryan Balyan (reviewed and approved by both team members)|
 | 1.1 draft | 2026-11-10 | Expanded TC-001–TC-014 into A/B/C scenarios for Assignment 10; updated requirement traceability. No functional requirements or architecture changed. | Hannah Krzywkowski and Aryan Balyan |
 
-This technical specification traces to Requirements_Document.md, version 1.1 draft, revised November 10, 2026.
+This technical specification traces to 09_Requirements_Document.md, version 1.1 draft, revised November 10, 2026.
 
 This is a specification, not evidence of completed code or advisor approval. Proposed measurable targets in NFR-01 and NFR-03 are new to the requirements baseline and await approval.
 
@@ -20,7 +20,7 @@ Everybody Votes uses a **single Python Flask application**, rendered as HTML pag
 
 For a vote, C1 calls C4, C4 validates the poll and identity, and C6 commits the record under a uniqueness constraint. Only after a confirmed vote does C1 request results from C5. Admin publication goes through C2 authorization and C3 validation before C6 saves the poll and choices in one transaction. Poll state is calculated from UTC timestamps on each request; **no scheduler or background worker** is needed. The minimum deployment is localhost on the team's computer; public HTTPS hosting with persistent SQLite is conditional on instructor confirmation. This architecture follows the Spring Assignment 8 task plan, not a larger hosted platform.
 
-**Existing diagrams:** [D0 block diagram](Design_Diagrams/D0_Block_Diagram.svg), [D0 data flow](Design_Diagrams/D0_Data_Flow.svg), [D1 data model](Design_Diagrams/D1_Data_Model.svg), [D2 vote/error flow](Design_Diagrams/D2_Vote_Error_Flow.svg), [D2 poll lifecycle](Design_Diagrams/D2_Poll_Lifecycle.svg). See the accompanying D0–D2 Markdown explanations in the same folder.
+**Existing diagrams:** [D0 block diagram](../Design_Diagrams/D0_Block_Diagram.svg), [D0 data flow](../Design_Diagrams/D0_Data_Flow.svg), [D1 data model](../Design_Diagrams/D1_Data_Model.svg), [D2 vote/error flow](../Design_Diagrams/D2_Vote_Error_Flow.svg), [D2 poll lifecycle](../Design_Diagrams/D2_Poll_Lifecycle.svg). See the accompanying D0–D2 Markdown explanations in the same folder.
 
 ## 3. Component interfaces and data formats
 
@@ -47,10 +47,10 @@ HTML page routes use GET to render and POST for forms; page POST handlers call t
 | GET `/`, `/polls/<id>`, `/archive` | URL and session | 200 HTML featured, poll, or archive | 404, 503 |
 | GET/POST `/register`, `/login`, `/logout` | Username/email/password form or logout action | HTML redirect/session | 400, 401, 409; CSRF 403 |
 | GET/POST `/profile`; GET `/history` | Session; optional demographic fields | HTML profile/history | 400, 401, 403 |
-| GET/POST `/admin/polls/new` | Admin session; PollDraft form | HTML form/redirect | 400, 401, 403, 409, 503 |
+| GET/POST `/admin/polls/new` | Admin session; PollDraft form | HTML form/redirect | 400, 401, 403, 503 |
 | GET `/api/v1/polls?view=featured\|archive` | `view` enum | 200 `{polls:[...]}` | 400, 503 |
 | GET `/api/v1/polls/{poll_id}` | UUID path | 200 poll with choices | 400, 404, 503 |
-| POST `/api/v1/admin/polls` | `PollDraft` JSON, admin session, CSRF | 201 `{poll_id,status}` | 400, 401, 403, 409, 503 |
+| POST `/api/v1/admin/polls` | `PollDraft` JSON, admin session, CSRF | 201 `{poll_id,status}` | 400, 401, 403, 503 |
 | POST `/api/v1/polls/{poll_id}/votes` | `{choice_id:UUID}`, session, CSRF | 201 `{vote_id,accepted:true,reason:"recorded"}` | 400, 404, 409, 422, 503 |
 | GET `/api/v1/polls/{poll_id}/results` | Optional `dimension` | 200 aggregate or privacy-filtered result | 400, 403, 404, 503 |
 | POST `/api/v1/polls/{poll_id}/predictions` | `{choice_id:UUID}`, registered session, CSRF | 201 `{prediction_id,accepted:true}` | 400, 401, 403, 404, 409, 422, 503 |
@@ -67,7 +67,7 @@ HTML page routes use GET to render and POST for forms; page POST handlers call t
 | Vote | `vote_id` PK; poll_id; choice_id; account_id nullable; guest_session_hash nullable; exactly one identity set; UNIQUE(poll_id,account_id); UNIQUE(poll_id,guest_session_hash); composite poll/choice FK |
 | Prediction | `prediction_id` PK; poll_id; account_id; prediction_choice_id; UNIQUE(poll_id,account_id); FK to existing registered Vote(poll_id,account_id) and poll/choice |
 
-Enable `PRAGMA foreign_keys=ON` for every connection. Use SQLite transactions (including `BEGIN IMMEDIATE` for vote writes), parameterized queries, and indexes on Vote(poll_id,choice_id), Vote(account_id,poll_id), Prediction(account_id,poll_id), and Poll(open/close times). An opaque random guest ID lives in the existing **signed, not encrypted** Flask session cookie; only its hash is stored in Vote. Preserve the guest identifier on login so a guest cannot vote again in the same browser by logging in. Clearing cookies or changing devices can bypass guest-only duplicate protection; do not claim one vote per person.
+Enable `PRAGMA foreign_keys=ON` for every connection. Use SQLite transactions (including `BEGIN IMMEDIATE` for vote writes), parameterized queries, and indexes on Vote(poll_id,choice_id), Vote(account_id,poll_id), Prediction(account_id,poll_id), and Poll(open/close times). An opaque random guest ID lives in the existing **signed, not encrypted** Flask session cookie; only its hash is stored in Vote. Preserve the guest identifier on login so a guest cannot vote again in the same browser by logging in. Clearing cookies or changing devices can bypass guest-only duplicate protection; do not claim one vote per person. Registered-to-guest voting after logout is not linked to the prior account vote by the current schema; this is a known limitation, not a guarantee of one vote per browser or person.
 
 **Vote flow:** Check server UTC time, poll, choice ownership, account/guest prior vote, then insert atomically. Return success only after commit. A network timeout may hide a successful commit; the internal `get_vote_status(poll_id,identity)` returns `recorded`, `not_recorded`, or `unknown` before any manual retry. No automatic resubmission. **Results flow:** Verify the viewer voted or the poll closed; use SQL `GROUP BY` and include zero-vote choices; ties count as winners for predictions. **Poll flow:** Compute `scheduled/open/closed` from timestamps; list at most three open featured polls; archive closed polls. These are ordinary functions, not additional services.
 
@@ -130,7 +130,7 @@ Statuses describe design documentation, not implementation. `Designed` means the
 |---|---|
 | Faculty advisor | Dr. Hrishikesh Vinayak Bhide |
 | Review date | **Not supplied / pending** |
-| Materials to review | `Requirements_Document.md` v1.1 draft; `Technical_Specification.md` v1.1 draft; traceability matrix |
+| Materials to review | `09_Requirements_Document.md` v1.1 draft; `09_Technical_Specification.md` v1.1 draft; traceability matrix |
 | Topics for discussion | Must/Should scope for two students; new latency/usability targets; local vs public demo; Spring 2027 implementation feasibility |
 | Changes resulting from advisor review | **None documented yet.** Record actual feedback and specific changes here after review. |
 | Follow-up owner | Hannah to coordinate; Aryan to check hosting feasibility |

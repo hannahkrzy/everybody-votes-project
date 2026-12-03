@@ -57,7 +57,7 @@ All conditions below are **proposed acceptance criteria**, not claims that the s
 |---|---|---|---|---|
 | REQ-01 | The system shall let an administrator publish a poll with **2–6 distinct nonempty choices**, a question, and a closing time later than its opening time; invalid drafts shall not be saved. | Must | US-03 | TC-001A-C: valid/invalid poll creation |
 | REQ-02 | The system shall show **at most three** currently open featured polls, based on server UTC time, and reject votes outside `opens_at <= now < closes_at`. | Must | US-03; D2 | TC-002A-C: poll timing and featured limit |
-| REQ-03 | The system shall accept **one vote per poll per current guest session** without registration and reject a second submission from that session. | Must | US-01 | TC-003A-C: guest vote and duplicate |
+| REQ-03 | The system shall accept **one vote per poll per current guest session** without registration and reject a second submission from that session, including after login with the retained guest identifier. | Must | US-01 | TC-003A-C: guest vote and duplicate |
 | REQ-04 | The system shall register users with unique username/email and hashed passwords, allow login/logout, and permit **one vote per account per poll**. | Must | UC-01; D2 C2 | TC-004A-C: account and duplicate |
 | REQ-05 | The system shall return **counts and percentages for every choice**, including zero-vote choices, after a confirmed vote or poll closure; it shall hide live results from nonvoters. | Must | US-01, US-04 | TC-005A-C: results and access |
 | REQ-06 | The system shall allow **only administrators** to publish polls and shall prevent users from viewing another account's private history. | Must | US-03, US-05; D2 | TC-006A-C: permissions |
@@ -91,7 +91,7 @@ These four IDs reflect the **four headings actually present** in the Week 3 Cons
 | ID | Constraint | Consequence |
 |---|---|---|
 | CON-01 | **Economic:** $0 required development, testing, and demonstration budget. | Use free/open-source software and local demo fallback; no paid API, subscription, or expiring trial dependency. |
-| CON-02 | **Ethical:** Neutral poll wording, accurate unweighted counts, and results hidden until voting. | Validate wording during admin review; count stored valid votes; gate live results. |
+| CON-02 | **Ethical:** Neutral poll wording, accurate unweighted counts, and live results hidden until voting or poll closure. | Validate wording during admin review; count stored valid votes; gate live results. |
 | CON-03 | **Security:** Protect accounts and votes; collect only optional broad demographics; suppress small groups. | Hash passwords, check permissions, avoid precise personal data, and suppress an entire demographic breakdown when any nonempty group has fewer than five votes. |
 | CON-04 | **Diversity & Cultural:** Inclusive answer options and accessible participation. | Allow 2–6 choices, a suitable unsure/decline option when needed, readable labels, and keyboard operation. |
 
