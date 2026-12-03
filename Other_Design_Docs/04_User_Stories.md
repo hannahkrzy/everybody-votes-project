@@ -52,7 +52,7 @@ These five stories sample different stakeholder needs; they are not the complete
 
 **Exceptions:** If the poll has closed or the answer is invalid, the system rejects the vote with an explanation. If storage fails, it reports that the vote was not confirmed; retrying must not create duplicate votes in the same guest session.
 
-**Postconditions:** A successful submission adds one response and displays updated results. A rejected submission adds none. Guest duplicate prevention is session-based, not proof of one vote per person.
+**Postconditions:** A successful submission adds one response and displays updated results. A definitively rejected submission adds none; an unconfirmed submission may have committed and must be checked before retrying. Duplicate voting is prevented for the same registered account or retained guest session. The system does not guarantee one vote per person across sessions or devices; registered-to-guest voting after logout is not linked to the prior account vote.
 
 ### UC-02 — Publish a scheduled poll
 
@@ -64,7 +64,7 @@ These five stories sample different stakeholder needs; they are not the complete
 
 **Main flow**
 1. **Actor:** Administrator enters a question, 2–6 distinct answer choices, and opening and closing times.
-2. **System:** Validates the choice count and checks that closing time follows opening time.
+2. **System:** Validates the choice count and checks that closing time follows opening time and is later than current server UTC time.
 3. **Actor:** Administrator confirms publication.
 4. **System:** Saves the poll and schedule and shows a confirmation. Voting is permitted only during the scheduled window.
 
@@ -88,7 +88,7 @@ UC-01 and UC-02 cover the main voting and publishing workflows. AC-03.1 through 
 | AC-01.6 | Vote storage fails | Voter submits or retries | No false success message appears; the failure is explained and retrying does not create duplicate responses in that session. |
 | AC-02.1 | An authorized administrator enters 3 choices and valid times | They publish | Exactly one poll is saved with the specified choices and schedule. |
 | AC-02.2 | A poll is scheduled to open in the future | Someone attempts to vote early | Zero votes are accepted. |
-| AC-02.3 | An administrator enters 7 choices or a closing time at/before opening | They publish | No poll is published; the invalid field is identified. |
+| AC-02.3 | An administrator enters 7 choices or a closing time at/before opening or already in the past | They publish | No poll is published; the invalid field is identified. |
 | AC-03.1 | A vote fails because of a closed poll, invalid input, or storage error | Maintainer checks the existing error message or basic log | The cause can be distinguished without exposing passwords, demographics, or individual votes. |
 | AC-03.2 | A registered voter leaves age range, gender, and region blank | They save their profile and vote | Both actions succeed without requiring those fields. |
 | AC-03.3 | A completed poll has demographic groups with 4 and 5 valid responses | A voter requests a single-category demographic comparison | The entire demographic breakdown is hidden because one group has fewer than 5 responses. The breakdown is displayed only when every nonempty group has at least 5 responses. Overall poll results remain available subject to the vote-or-closure access rule. |
