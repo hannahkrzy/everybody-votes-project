@@ -41,7 +41,7 @@ The project focuses on creating a simple, accessible, and privacy-conscious voti
 - Optional demographic comparisons with privacy protections
 - Accessible and responsive user interface
 
-The Must release includes poll publication, guest and registered voting, accounts and gated results. Predictions, history, archive and demographic comparisons are Should features, implemented after the core workflow is stable.
+The Must release includes poll publication, guest and registered voting, accounts and gated results. Predictions, history, archive and demographic comparisons are Should features, implemented after the core workflow is stable. Basic keyboard navigation, labeled controls, visible focus, and readable text results and errors are required in the Must release; the timed volunteer usability target is Should. Duplicate voting is prevented for the same registered account or retained guest session. The system does not guarantee one vote per person across sessions or devices; registered-to-guest voting after logout is not linked to the prior account vote.
 
 ## 3. User Stories and Design Diagrams
 
@@ -212,7 +212,7 @@ The planned project budget is $0. No expenses have been incurred to date, and no
 
 | Team member | Recorded effort | Evidence |
 |---|---:|---|
-| Hannah Krzywkowski | 53 hours | Reconstructed notebook, GitHub activity and project artifacts |
+| Hannah Krzywkowski | 53 hours (retrospective estimate) | Reconstructed notebook, GitHub activity and project artifacts |
 | Aryan Balyan | Pending confirmation | Notebook and contribution evidence pending |
 
 ### Spring 2027 Readiness
