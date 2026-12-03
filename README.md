@@ -183,10 +183,12 @@ Everybody Votes uses the [MIT License](LICENSE) for the team's original project 
 ## 7. Self-Assessment Essays
 
 - [Hannah Krzywkowski — Self-Assessment Essay](Team/Hannah-Krzywkowski-Self-Assessment.md)
+- Aryan Balyan — public self-assessment pending.
 
 ## 8. Professional Biographies
 
 - [Hannah Krzywkowski — Professional Biography](Team/Hannah-Krzywkowski-Professional-Biography.md)
+- Aryan Balyan — biography pending.
 
 ## 9. Budget
 
@@ -211,9 +213,10 @@ The planned project budget is $0. No expenses have been incurred to date, and no
 | Team member | Recorded effort | Evidence |
 |---|---:|---|
 | Hannah Krzywkowski | 53 hours | Reconstructed notebook, GitHub activity and project artifacts |
+| Aryan Balyan | Pending confirmation | Notebook and contribution evidence pending |
 
 ### Spring 2027 Readiness
 
 The project is currently in the design and planning phase for CS 5001 Senior Design I. Fall 2026 work includes project requirements, architecture, detailed design, planning, testing strategy, and responsible-use documentation. Implementation, integration, and testing are planned for CS 5002 in Spring 2027.
 
-Guest voting under simultaneous requests, cookie loss and guest-to-account transitions remains a design uncertainty identified in Hannah's reflection. The planned response is to implement the core voting flow early and test duplicate requests, identity transitions and uncertain writes against a disposable database. Public hosting remains unconfirmed; the local Flask/SQLite demo is the zero-cost fallback.
+Guest voting under simultaneous requests, cookie loss and guest/account transitions remains a design uncertainty identified in Hannah's reflection. The planned response is to implement the core voting flow early and test duplicate requests, identity transitions and uncertain writes against a disposable database. Public hosting remains unconfirmed; the local Flask/SQLite demo is the zero-cost fallback.
