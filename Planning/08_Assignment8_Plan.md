@@ -41,12 +41,12 @@ T12. Validate C2/C3/C6 integration, deployment fallback, and final demonstration
 | M06 | 2026-10-08 | Complete | D1 detailed design | Data model, algorithms, API contract | Both teammates / instructor |
 | M07 | 2026-10-14 | Complete | D2 and design review | Finished C1–C6 design and peer review notes | Both teammates / instructor |
 | M08 | 2026-10-28 | Complete | Assignment 8 project plan | Task List, milestones, timeline, effort matrix, WBS and risks | Both teammates / instructor |
-| M09 | 2026-10-30 | Planned | Requirements and technical specification | Requirements traceability and technical specifications | Both teammates / instructor |
-| M10 | 2026-11-04 | Planned | Test and validation plan | Test cases and verification approach | Both teammates / instructor |
-| M11 | 2026-11-11 | Planned | Ethics and constraints review | Ethics/privacy and constraint review document | Both teammates / instructor |
-| M12 | 2026-11-25 | Planned | Technical communication | Project communication materials | Both teammates / instructor |
-| M13 | 2026-12-02 | Planned | Oral presentation I | Slides and presentation rehearsal | Both teammates / instructor |
-| M14 | 2026-12-09 | Planned | Week 14 final course report | Report, updated plan and presentation materials | Both teammates / instructor |
+| M09 | 2026-10-30 | Complete | Requirements and technical specification | Requirements traceability and technical specifications | Both teammates / instructor |
+| M10 | 2026-11-04 | Complete | Test and validation plan | Test cases and verification approach | Both teammates / instructor |
+| M11 | 2026-11-11 | Complete| Ethics and constraints review | Ethics/privacy and constraint review document | Both teammates / instructor |
+| M12 | 2026-11-25 | Complete | Technical communication | Project communication materials | Both teammates / instructor |
+| M13 | 2026-12-02 | Complete | Oral presentation I | Slides and presentation rehearsal | Both teammates / instructor |
+| M14 | 2026-12-02 | Complete | Week 14 final course report | Report, updated plan and presentation materials | Both teammates / instructor |
 | M15 | 2027-01-22 | Planned | Database and interface foundation | Schema constraints pass and accessible template renders | Aryan (database), Hannah (UI) |
 | M16 | 2027-02-05 | Planned | Account access ready | Registration/login/role tests pass | Aryan; Hannah cross-checks |
 | M17 | 2027-02-19 | Planned | Poll creation and voting ready | Admin creates poll; guest/account votes stored once | Aryan (polls), Hannah (votes) |
@@ -91,7 +91,7 @@ Each two-week task window includes two reserved working days (20% of its 10 work
 | M11 — Ethics and constraints review | 2026-11-11 |
 | M12 — Technical communication | 2026-11-25 |
 | M13 — Oral presentation I | 2026-12-02 |
-| M14 — Week 14 final course report | 2026-12-09 |
+| M14 — Week 14 final course report | 2026-12-02 |
 | M15 — Database and interface foundation | 2027-01-22 |
 | M16 — Account access ready | 2027-02-05 |
 | M17 — Poll creation and voting ready | 2027-02-19 |
