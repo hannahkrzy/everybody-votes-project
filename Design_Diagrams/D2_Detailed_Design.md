@@ -23,7 +23,7 @@
 **Interface (UI0, I1–I4):** `GET /`, `/polls/<id>`, `/archive`, `/login`, `/register`, `/profile`, `/history`, `/admin/polls/new`; HTML 200 or 404/403/503. Form POSTs call the C2–C4 service functions. The D1 JSON `/api/v1` endpoints remain available; no second independent business-logic implementation. C1 maps typed errors to a readable message and appropriate HTTP status. No raw database rows, password hashes, or session identifiers appear in HTML.
 
 ### C2 — Account & Access (owner: Aryan)
-**Data model:** D1 `Account` extended/confirmed with `account_id` UUID PK, unique case-normalized `email`, unique `username`, `password_hash`, `role` (`user` or `admin`), `status` (`active` or `disabled`), nullable `age_range`, `gender`, `region`, and `created_at` UTC. Do not collect real name, exact birthday, phone, or address. `role` is never accepted from registration input. No extra session table: Flask signed cookies carry an account identifier and a random guest identifier; session content is signed, not encrypted. Guest duplicate-vote prevention is limited to the same browser session; it does not guarantee one vote per person across different browsers or devices. When a guest logs in, duplicate-vote checks consider both the retained guest identifier and the registered account.
+**Data model:** D1 `Account` extended/confirmed with `account_id` UUID PK, unique case-normalized `email`, unique `username`, `password_hash`, `role` (`user` or `admin`), `status` (`active` or `disabled`), nullable `age_range`, `gender`, `region`, and `created_at` UTC. Do not collect real name, exact birthday, phone, or address. `role` is never accepted from registration input. No extra session table: Flask signed cookies carry an account identifier and a random guest identifier; session content is signed, not encrypted. Guest duplicate-vote prevention is limited to the same browser session; it does not guarantee one vote per person across different browsers or devices. When a guest logs in, duplicate-vote checks consider both the retained guest identifier and the registered account. Registered-to-guest voting after logout is not linked to the prior account vote by the current schema; this is a known limitation, not a guarantee of one vote per browser or person.
 
 **Behavior:** Registration validates username/email/password, normalizes email, checks uniqueness, hashes password with Werkzeug's maintained password-hashing utility, and inserts an ordinary `user`. Login verifies hash and active status, retains any existing guest identifier across session renewal, and sets the authenticated account ID. Logout removes account identity but may retain the guest identifier. `require_login` and `require_admin` check permissions server-side on every protected action. Profile update accepts only the three optional demographic enums, including blank/decline. Sessions expire after a configured interval. POST requests use Flask-WTF CSRF validation, including JSON POSTs via a token header.
 
@@ -36,14 +36,14 @@
 
 **Behavior:** `publish_poll(data: PollDraft, identity: AuthIdentity)` checks admin role; trims text; requires nonempty question, 2–6 distinct nonempty choice texts, `closes > opens`, and `closes > now` (reject already-ended polls); inserts Poll and all Choices in one transaction; returns ID only after commit. `list_featured(now)` selects featured polls satisfying `opens <= now < closes`, sorted by opening time and ID, LIMIT 3. `list_archive(now)` returns closed polls ordered by close time descending. `get_poll(id)` returns its choices and computed status. To keep implementation small, the minimum version does not include editing published polls, deletion, or recurring scheduling. Marking more than three polls featured is permitted in storage, but the homepage shows at most three; admin UI should explain this.
 
-**Interfaces (I2/I6):** `GET /api/v1/polls?view=featured|archive` -> `200 {polls:[...]}`; `GET /api/v1/polls/{poll_id}` -> poll/choices or 404; `POST /api/v1/admin/polls` -> `201 {poll_id,status}` or 400 INVALID_INPUT, 401 AUTH_REQUIRED, 403 FORBIDDEN, 409 DUPLICATE_CHOICE, 503 STORAGE_UNAVAILABLE. All writes are CSRF-protected. Internal `publish_poll(data,identity)` and `list_polls(view,now)` accept typed records, not a long positional parameter list.
+**Interfaces (I2/I6):** `GET /api/v1/polls?view=featured|archive` -> `200 {polls:[...]}`; `GET /api/v1/polls/{poll_id}` -> poll/choices or 404; `POST /api/v1/admin/polls` -> `201 {poll_id,status}` or 400 INVALID_INPUT, 401 AUTH_REQUIRED, 403 FORBIDDEN, 400 INVALID_INPUT (duplicate choice), 503 STORAGE_UNAVAILABLE. All writes are CSRF-protected. Internal `publish_poll(data,identity)` and `list_polls(view,now)` accept typed records, not a long positional parameter list.
 
 **PollDraft fields:** `question:string`, `choices:string[2..6]`, `opens_at:datetime`, `closes_at:datetime`, and `featured:boolean`. All timestamps use UTC.
 
 ### Vote-status recovery contract (C4/C2/C6 integration)
 **Purpose:** When a vote response is lost or the database commit outcome is uncertain, check whether the current browser/account already has a recorded vote before allowing a manual retry. This is an internal read-only service, not another deployed component or a required new public API endpoint.
 
-**Interface:** `get_vote_status(poll_id, identity) -> recorded | not_recorded | unknown`. `identity` is derived by C2 from the validated Flask session, never from a client-supplied account ID or guest hash. C4 checks Vote for the authenticated account and any retained guest-session hash. Return `recorded` if either identity has a matching vote, `not_recorded` only after a successful authoritative database read finds none, and `unknown` if the database cannot be read or the original identity was lost. Do not disclose a choice or another person's vote. The existing poll page can call this service when the user revisits it: show "Your vote was recorded" for `recorded`, offer a new submission only for `not_recorded` while the poll is open, and show "We could not confirm your vote; try checking again" for `unknown`. Never automatically resubmit a vote after a timeout. A lost guest cookie cannot reliably recover the old vote; explain this limitation without claiming the vote failed. See E04, E16, and E41.
+**Interface:** `get_vote_status(poll_id, identity) -> recorded | not_recorded | unknown`. `identity` is derived by C2 from the validated Flask session, never from a client-supplied account ID or guest hash. C4 checks Vote for the authenticated account and any retained guest-session hash. Return `recorded` if either identity has a matching vote, `not_recorded` only after a successful authoritative database read finds none, and `unknown` if the database cannot be read or recovery is known to involve a lost original identity. Do not disclose a choice or another person's vote. The existing poll page can call this service when the user revisits it: show "Your vote was recorded" for `recorded`, offer a new submission only for `not_recorded` while the poll is open, and show "We could not confirm your vote; try checking again" for `unknown`. Never automatically resubmit a vote after a timeout. A newly generated guest identity cannot detect or recover an earlier lost identity; any not_recorded result applies only to the current identity. A lost guest cookie cannot reliably recover the old vote; explain this limitation without claiming the vote failed. See E04, E16, and E41.
 
 ### Supporting glue (no new deployed components)
 | Concern / owner | Data model | Behavior | Interface and failure |
@@ -136,7 +136,30 @@
 **Privacy edge boundary (G-01 resolved):** For each requested demographic category, if any nonempty group contains 1–4 valid responses, hide that category’s entire breakdown; if every nonempty group has at least five, the breakdown may be displayed. Overall poll totals remain available. Test the four-versus-five boundary, multiple groups, and optional/unknown demographics. This follows D1 and updated AC-03.3.
 
 ## 4. Requirements traceability table
-**Priority:** M = must have for the minimum product. All requirements listed in this table are included in the planned MVP; optional and deferred features are identified separately in the scope exclusions. Each row names a concrete implementation element and a related edge case. Scope derives from the supplied User Stories, D0, D1 and constraints; supplementary minimum-product items have `MVP` IDs rather than invented original acceptance IDs.
+**Baseline:** The final requirements document defines Must and Should priorities. The following matrix uses the same requirement and test IDs as the README and test plan. Tests are planned, not executed.
+
+| Req ID | Description | Design Component (D0/D1/D2) | Status | Test Case |
+|---|---|---|---|---|
+| REQ-01 | Admin publishes valid poll | C2/C3/C6 (D2 poll publishing) | Designed | TC-001A-C |
+| REQ-02 | Three featured polls; UTC open/close | C3/C4 (D2 lifecycle) | Designed | TC-002A-C |
+| REQ-03 | One vote per guest session | C2/C4/C6 (D1 vote transaction) | Designed | TC-003A-C |
+| REQ-04 | Account access and account vote uniqueness | C2/C4/C6 (D2 account; D1 Vote) | Designed | TC-004A-C |
+| REQ-05 | Correct gated aggregate results | C5/C6 (D1 results) | Designed | TC-005A-C |
+| REQ-06 | Admin/history authorization | C2/C3/C5 (D2 role checks) | Designed | TC-006A-C |
+| REQ-07 | Prediction after vote, before close | C4/C5/C6 (D1 prediction) | Designed | TC-007A-C |
+| REQ-08 | Personal history and archive | C3/C5 (D2 pages and queries) | Designed | TC-008A-C |
+| REQ-09 | Optional demographics; suppression | C2/C5/C6 (D1 suppression) | Designed | TC-009A-C |
+| REQ-10 | Safe rejection and uncertain vote outcome | C1/C4/C6 (D2 error flow) | Designed | TC-010A-C |
+| NFR-01 | 95th percentile local latency threshold | C1/C3/C5/C6 (D0 performance; D1 queries) | Planned | TC-011A-C |
+| NFR-02 | Password, permission, and CSRF checks | C2/C6 (D2 access/security) | Designed | TC-012A-C |
+| NFR-03 | Usability and keyboard success threshold | C1 (D2 accessible templates) | Planned | TC-013A-C |
+| NFR-04 | Duplicate and failure reliability | C4/C6 (D1 transaction; D2 E14/E16) | Designed | TC-014A-C |
+| CON-01 | Zero-cost project | C1–C6 (D0 layered monolith; D1 stack) | Designed | TC-015 |
+| CON-02 | Ethical wording and gated results | C3/C5 (D2 publication; D1 results) | Designed | TC-016 |
+| CON-03 | Data minimization and privacy | C2/C5/C6 (D1/D2 privacy rules) | Designed | TC-017 |
+| CON-04 | Inclusive and accessible participation | C1/C3 (D2 UI/poll validation) | Designed | TC-018 |
+
+**Supporting user-story and acceptance-criteria mappings:** M = Must; S = Should.
 
 | ID and requirement | Priority | Specific design element / figure | How satisfied; edge cases / gaps |
 |---|---|---|---|
@@ -144,7 +167,7 @@
 | US-02 Diagnosable failures | M | `log_event`; error JSON `{error:{code,message}}` | Safe event codes without private vote data; E29–E32 |
 | US-03 Admin publication | M | `publish_poll`; Poll/Choice; D2-B | Authenticated admin, 2–6 choices, scheduled times; E09–E12 |
 | US-04 Keyboard-accessible voting | M | `poll.html`, `results.html`, `validate_form` | Semantic labels, focus, text counts; E01–E04, E36 |
-| US-05 Optional demographics | M | Account nullable demographic fields; `update_demographics` | Blank values accepted; E05; AC-03.3 controls comparison display |
+| US-05 Optional demographics | S | Account nullable demographic fields; `update_demographics` | Blank values accepted; E05; AC-03.3 controls comparison display |
 | AC-01.1 Correct recorded vote and results | M | D2-A; Vote UNIQUE; `calculate_results` | One committed vote and count/percentage output; E13–E17 |
 | AC-01.2 Hide pre-vote results | M | `authorize_results` / I4 | Returns 403 before vote while poll open; E18 |
 | AC-01.3 Reject closed votes | M | D2-B; `record_vote` | UTC time window checked inside write transaction; E10 |
@@ -155,21 +178,10 @@
 | AC-02.2 Future poll not votable | M | D2-B; `record_vote` | Rejects before `opens_at`; E10 |
 | AC-02.3 Invalid poll rejected | M | `validate_poll_draft` | Reject 7 choices and invalid dates; E09, E11 |
 | AC-03.1 Safe error diagnosis | M | `log_event`, JSON error contract | Codes distinguish failures; E29–E32 |
-| AC-03.2 Demographics optional | M | `update_demographics` / Account nullable fields | Blank values save; E05 |
-| AC-03.3 4 vs 5 privacy threshold | M | `calculate_results` / I4 | G-01 resolved: hide the entire category if any nonempty group has 1–4 responses; show when all nonempty groups have at least five; E42 |
-| MVP-01 Three featured polls | M | `list_featured` SQL LIMIT 3 | At most three active featured polls; E01 |
-| MVP-02 Accounts and roles | M | `register`, `login`, `require_admin` | Secure hashes, role checks; E06–E08 |
-| MVP-03 Predictions | M | D1 `POST /predictions`; Prediction FK/UNIQUE | Only registered voter predicts before closing; E43–E45 |
-| MVP-04 Voting history and personal statistics | M | D1 C5 history/statistics queries; `GET /history` | Per-account authorized results; E18–E20, E46 |
-| MVP-05 Closed poll archive | M | `list_archive` + `GET /results` | Closed polls listed with final results; E17–E20 |
-| NF-01 $0 tools and demo | M | Flask + SQLite + Jinja2; `load_config` | Local deployment free; **G-02** public hosting not verified; E28 |
-| NF-02 Security and authorization | M | `require_admin`, `csrf_guard`, password hashing | No plaintext passwords or client-supplied identity; E07, E39–E40, E47–E48 |
-| NF-03 Privacy/data minimization | M | Account nullable enums; filtered results | No precise personal details; resolved all-or-nothing five-response threshold; E42 |
-| NF-04 Accessible responsive UI | M | `base.html`, CSS media queries, labeled forms | Keyboard support and mobile layout; E36 |
-| NF-05 Neutral poll wording | M | `validate_poll_draft` + human admin content review | Admin reviews neutral wording before publish; subjective judgment requires checklist |
-| NF-06 Reliable vote integrity | M | D1 Vote CHECK/UNIQUE/FKs; D2-A | Atomic commits, no duplicate registered/session votes; E14, E22–E24 |
+| AC-03.2 Demographics optional | S | `update_demographics` / Account nullable fields | Blank values save; E05 |
+| AC-03.3 4 vs 5 privacy threshold | S | `calculate_results` / I4 | G-01 resolved: hide the entire category if any nonempty group has 1–4 responses; show when all nonempty groups have at least five; E42 |
 
-**Reverse traceability (no orphan components):** C1 -> US-04, AC-01.5, NF-04; C2/auth -> MVP-02, NF-02; C3 -> US-03, AC-02.*, MVP-01/MVP-05; C4 -> US-01, AC-01.*, MVP-03; C5 -> AC-01.1/2, AC-03.3, MVP-04/05; C6 -> NF-06 and all persistent functions; config -> NF-01/NF-02; logging -> US-02/AC-03.1; on-page notifications -> AC-01.6/US-04. Vote-status recovery `get_vote_status` -> AC-01.6 and NF-06 (E41); derived poll scheduling -> US-03 and AC-02.2 (E10); session lifecycle -> MVP-02 and NF-02 (E39, E47–E48); errors and logging -> US-02/AC-03.1 (E29–E32); demographic threshold -> AC-03.3/NF-03 (E42). User poll suggestions, account deletion, email/password reset, background poll rotation, AI, and advanced search are intentionally excluded from the MVP, not orphan features. No queue, email service, AI service, or separate admin analytics dashboard is introduced.
+**Reverse traceability:** C1–C6 are all represented in the baseline matrix. Vote-status recovery maps to REQ-10/NFR-04 (E41); session lifecycle to REQ-04/NFR-02 (E39, E47–E48); logging to REQ-10/CON-03; demographic suppression to REQ-09/CON-03 (E42). Predictions, history, archive and demographic comparisons are Should features. User poll suggestions, account deletion, password-reset email, background poll rotation, AI and advanced search remain outside the current release.
 
 ## 5. Design rationale
 The D0 decision log DL-01–DL-07 records initial architectural choices; these entries explain implementation trade-offs rather than repeat that log. **[REVIEW-DRIVEN]** identifies decisions revised in response to the design review exercise.

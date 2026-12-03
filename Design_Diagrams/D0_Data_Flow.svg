@@ -112,7 +112,7 @@
 <title>d&#45;&gt;e</title>
 <path fill="none" stroke="#3c5266" stroke-dasharray="5,2" d="M252.78,-190.81C264.54,-177.81 278.88,-161.95 290.83,-148.73"/>
 <polygon fill="#3c5266" stroke="#3c5266" points="293.44,-151.06 297.55,-141.29 288.25,-146.36 293.44,-151.06"/>
-<text text-anchor="middle" x="310" y="-163.8" font-family="Arial" font-size="9.00">I4: JSON results</text>
+<text text-anchor="middle" x="310" y="-163.8" font-family="Arial" font-size="9.00">I4: results record</text>
 </g>
 <!-- legend -->
 <g id="node13" class="node">
@@ -123,7 +123,7 @@
 <text text-anchor="middle" x="431" y="-44" font-family="Arial" font-size="10.00">LEGEND: Blue rounded = processing/display stage; solid = submitted data/write; dashed = read/response;</text>
 <text text-anchor="middle" x="431" y="-33" font-family="Arial" font-size="10.00">C# = component, I# = block&#45;diagram interface; arrow labels name the data and its form.</text>
 <text text-anchor="middle" x="431" y="-22" font-family="Arial" font-size="10.00">After C6 commit and I3 confirmation, C1 requests results via I4 (separate read).</text>
-<text text-anchor="middle" x="431" y="-11" font-family="Arial" font-size="10.00">Timing: check opens_at and closes_at at vote submission; no numeric latency target specified.</text>
+<text text-anchor="middle" x="431" y="-11" font-family="Arial" font-size="10.00">Timing: check opens_at and closes_at at vote submission; proposed NFR-01 target pending approval.</text>
 </g>
 <!-- e&#45;&gt;legend -->
 <!-- f -->
@@ -159,7 +159,7 @@
 <title>g&#45;&gt;h</title>
 <path fill="none" stroke="#3c5266" stroke-dasharray="5,2" d="M524,-599.83C524,-582.22 524,-555.84 524,-535.54"/>
 <polygon fill="#3c5266" stroke="#3c5266" points="527.5,-535.26 524,-525.26 520.5,-535.26 527.5,-535.26"/>
-<text text-anchor="middle" x="564.5" y="-572.8" font-family="Arial" font-size="9.00">I1: role/status JSON</text>
+<text text-anchor="middle" x="564.5" y="-572.8" font-family="Arial" font-size="9.00">I1: role/status record</text>
 </g>
 <!-- i -->
 <g id="node9" class="node">
@@ -174,7 +174,7 @@
 <title>h&#45;&gt;i</title>
 <path fill="none" stroke="#3c5266" d="M524,-484.98C524,-473.63 524,-458.87 524,-445.45"/>
 <polygon fill="#3c5266" stroke="#3c5266" points="527.5,-445.06 524,-435.06 520.5,-445.06 527.5,-445.06"/>
-<text text-anchor="middle" x="571" y="-457.8" font-family="Arial" font-size="9.00">I2: poll definition JSON</text>
+<text text-anchor="middle" x="571" y="-457.8" font-family="Arial" font-size="9.00">I2: poll draft record</text>
 </g>
 <!-- j -->
 <g id="node10" class="node">
@@ -216,7 +216,7 @@
 <title>k&#45;&gt;l</title>
 <path fill="none" stroke="#3c5266" stroke-dasharray="5,2" d="M524,-196.98C524,-183.94 524,-166.39 524,-151.54"/>
 <polygon fill="#3c5266" stroke="#3c5266" points="527.5,-151.32 524,-141.32 520.5,-151.32 527.5,-151.32"/>
-<text text-anchor="middle" x="568.5" y="-163.8" font-family="Arial" font-size="9.00">I2: confirmation JSON</text>
+<text text-anchor="middle" x="568.5" y="-163.8" font-family="Arial" font-size="9.00">I2: confirmation record</text>
 </g>
 <!-- l&#45;&gt;legend -->
 </g>
