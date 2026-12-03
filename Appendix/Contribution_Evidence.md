@@ -24,3 +24,5 @@ Source: Hannah's supplied GitHub commit-history listing for the project. All lis
 | Dec 1 | 1 | File upload |
 
 The listing supports repository activity and complements Hannah's 53-hour reconstructed notebook. The ethics statement separately identifies commit `5e73f97` for the gitignore change.
+
+The commit listing establishes activity, not hours or individual authorship of every artifact. Specific known commit: [5e73f97 — gitignore change](https://github.com/hannahkrzy/everybody-votes-project/commit/5e73f97). Aryan’s notebook and supporting evidence are pending confirmation.
